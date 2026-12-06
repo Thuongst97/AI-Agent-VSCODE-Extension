@@ -1,0 +1,7 @@
+- Goal: write `signal_monitor.py` with a class `SignalMonitor(window: int)` that keeps the `window` most recent values.
+- Constraint: if `window` is less than 1, the constructor raises ValueError.
+- Required methods: `add(value)` stores a value; `values()` returns the current values as a list ordered oldest to newest; `mean()` returns None when no values are stored.
+- The user's request is in Vietnamese; the assistant's reply names `signal_monitor.py` as the file it wrote.
+- Latest request (Vietnamese): add `min()` and `max()` over the values in the window, returning None when empty.
+- The assistant's latest reply names `signal_monitor.py` again, but its code is omitted from the transcript, so it is not shown whether `min()` and `max()` were added.
+- Status: the transcript does not show whether the file runs, whether the methods behave as specified, or whether any test was run.

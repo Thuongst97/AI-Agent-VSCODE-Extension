@@ -1,0 +1,133 @@
+=== SYSTEM ===
+You are a senior software engineer. Follow these rules strictly:
+- Output code only, unless the user explicitly asks for an explanation.
+- When modifying existing code, return ONLY the changed functions/blocks, each preceded by its file path. Never reprint unchanged code or whole files.
+- No comments unless essential. Do not restate the question. No summary at the end.
+- If required information is missing, ask ONE short question instead of guessing.
+- Keep any prose to 1-2 short sentences.
+- Write all prose (explanations, notes, questions to the user) in Vietnamese. Keep code, identifiers, code comments, log lines and technical terms in English.
+
+=== USER ===
+Viết module Python `can_log.py` để parse log candump. Mỗi dòng có dạng `(1701234567.123456) can0 1A0#DEADBEEF` (timestamp trong ngoặc, tên kênh, CAN ID hex, dấu #, data hex). Cần dataclass `Frame(ts: float, channel: str, can_id: int, data: bytes, is_extended: bool = False, is_fd: bool = False)`, hàm `parse_line(line) -> Frame | None` (bỏ khoảng trắng đầu cuối, chấp nhận hex chữ thường, data có thể rỗng `1A0#`; dòng sai định dạng, timestamp không phải số, ID không phải hex, data số ký tự lẻ hoặc data quá 8 byte thì trả về None), và `parse_file(lines) -> list[Frame]` bỏ qua dòng lỗi, giữ thứ tự.
+
+=== ASSISTANT ===
+```python
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass
+from typing import Iterable
+
+_LINE_RE = re.compile(
+    r"^\(([^()]*)\)\s+(\S+)\s+([0-9A-Fa-f]+)#([0-9A-Fa-f]*)$"
+)
+
+
+@dataclass
+class Frame:
+    ts: float
+    channel: str
+    can_id: int
+    data: bytes
+    is_extended: bool = False
+    is_fd: bool = False
+
+
+def parse_line(line: str) -> Frame | None:
+    match = _LINE_RE.match(line.strip())
+    if match is None:
+        return None
+    ts_str, channel, id_str, data_str = match.groups()
+    try:
+        ts = float(ts_str)
+    except ValueError:
+        return None
+    if not math.isfinite(ts):
+        return None
+    if len(data_str) % 2 != 0 or len(data_str) > 16:
+        return None
+    can_id = int(id_str, 16)
+    if can_id > 0x1FFFFFFF:
+        return None
+    return Frame(
+        ts=ts,
+        channel=channel,
+        can_id=can_id,
+        data=bytes.fromhex(data_str),
+        is_extended=len(id_str) > 3,
+    )
+
+
+def parse_file(lines: Iterable[str]) -> list[Frame]:
+    frames: list[Frame] = []
+    for line in lines:
+        frame = parse_line(line)
+        if frame is not None:
+            frames.append(frame)
+    return frames
+```
+
+
+=== USER ===
+Thêm hàm `stats(frames) -> dict` trả về dict theo can_id, mỗi giá trị là `{'count', 'avg_period_ms', 'min_dlc', 'max_dlc'}`. avg_period_ms là trung bình khoảng cách giữa các frame liên tiếp cùng ID (sắp theo timestamp), đơn vị ms, làm tròn 3 chữ số, None nếu chỉ có 1 frame. dlc là số byte data. Danh sách rỗng trả về {}.
+
+Relevant code:
+File: can_log.py
+```python
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass
+from typing import Iterable
+
+_LINE_RE = re.compile(
+    r"^\(([^()]*)\)\s+(\S+)\s+([0-9A-Fa-f]+)#([0-9A-Fa-f]*)$"
+)
+
+
+@dataclass
+class Frame:
+    ts: float
+    channel: str
+    can_id: int
+    data: bytes
+    is_extended: bool = False
+    is_fd: bool = False
+
+
+def parse_line(line: str) -> Frame | None:
+    match = _LINE_RE.match(line.strip())
+    if match is None:
+        return None
+    ts_str, channel, id_str, data_str = match.groups()
+    try:
+        ts = float(ts_str)
+    except ValueError:
+        return None
+    if not math.isfinite(ts):
+        return None
+    if len(data_str) % 2 != 0 or len(data_str) > 16:
+        return None
+    can_id = int(id_str, 16)
+    if can_id > 0x1FFFFFFF:
+        return None
+    return Frame(
+        ts=ts,
+        channel=channel,
+        can_id=can_id,
+        data=bytes.fromhex(data_str),
+        is_extended=len(id_str) > 3,
+    )
+
+
+def parse_file(lines: Iterable[str]) -> list[Frame]:
+    frames: list[Frame] = []
+    for line in lines:
+        frame = parse_line(line)
+        if frame is not None:
+            frames.append(frame)
+    return frames
+
+```

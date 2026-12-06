@@ -1,0 +1,11 @@
+- Task: a `SignalMonitor(window: int)` class in `signal_monitor.py` that keeps the last `window` values.
+- Constraint: a `window` below 1 raises ValueError.
+- Existing methods: `add(value)` stores a value, `values()` lists stored values oldest to newest, and `mean()` gives None when empty.
+- Requested addition: `min()` and `max()` over the window, each None when the window is empty.
+- Whether `min()` and `max()` were actually added is not shown in the transcript.
+- Newly requested: `set_threshold(low, high)` sets the thresholds used by `add()`.
+- Under the new rule, `add()` returns 'HIGH' for value > high, 'LOW' for value < low, and None otherwise.
+- Until a threshold is set, `add()` always returns None.
+- Users write requests in Vietnamese; the deliverable is Python code.
+- The latest assistant reply names `signal_monitor.py` with its code omitted, so whether `set_threshold` was implemented is unverified.
+- No tests or run results appear in the text, so whether any code works is unverified.

@@ -1,0 +1,401 @@
+{
+ "rows": [
+  {
+   "key": "T1_can_parser:raw",
+   "done": true,
+   "coder_in": 11885,
+   "coder_out": 4995,
+   "haiku": 0,
+   "fixes": 0,
+   "first_try": 4,
+   "n_turns": 4,
+   "final": [
+    15,
+    15
+   ],
+   "apply": [
+    [
+     "full",
+     "merge"
+    ],
+    [
+     "merge",
+     "merge",
+     "merge"
+    ],
+    [
+     "full",
+     "merge"
+    ],
+    [
+     "merge",
+     "merge"
+    ]
+   ]
+  },
+  {
+   "key": "T1_can_parser:lean",
+   "done": true,
+   "coder_in": 5200,
+   "coder_out": 970,
+   "haiku": 0,
+   "fixes": 0,
+   "first_try": 4,
+   "n_turns": 4,
+   "final": [
+    15,
+    15
+   ],
+   "apply": [
+    [
+     "full"
+    ],
+    [
+     "merge",
+     "merge"
+    ],
+    [
+     "merge",
+     "merge"
+    ],
+    [
+     "merge"
+    ]
+   ]
+  },
+  {
+   "key": "T2_bugfix_logcat:raw",
+   "done": true,
+   "coder_in": 48930,
+   "coder_out": 990,
+   "haiku": 0,
+   "fixes": 0,
+   "first_try": 2,
+   "n_turns": 2,
+   "final": [
+    8,
+    8
+   ],
+   "apply": [
+    [
+     "merge"
+    ],
+    [
+     "merge",
+     "merge"
+    ]
+   ]
+  },
+  {
+   "key": "T2_bugfix_logcat:lean",
+   "done": true,
+   "coder_in": 3966,
+   "coder_out": 216,
+   "haiku": 0,
+   "fixes": 0,
+   "first_try": 2,
+   "n_turns": 2,
+   "final": [
+    8,
+    8
+   ],
+   "apply": [
+    [
+     "merge"
+    ],
+    [
+     "merge",
+     "merge"
+    ]
+   ]
+  },
+  {
+   "key": "T3_large_file:raw",
+   "done": true,
+   "coder_in": 20056,
+   "coder_out": 1450,
+   "haiku": 0,
+   "fixes": 0,
+   "first_try": 3,
+   "n_turns": 3,
+   "final": [
+    9,
+    9
+   ],
+   "apply": [
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge",
+     "merge"
+    ]
+   ]
+  },
+  {
+   "key": "T3_large_file:lean",
+   "done": true,
+   "coder_in": 3407,
+   "coder_out": 606,
+   "haiku": 0,
+   "fixes": 1,
+   "first_try": 2,
+   "n_turns": 3,
+   "final": [
+    9,
+    9
+   ],
+   "apply": [
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ]
+   ]
+  },
+  {
+   "key": "T4_someip:raw",
+   "done": true,
+   "coder_in": 4736,
+   "coder_out": 2482,
+   "haiku": 0,
+   "fixes": 0,
+   "first_try": 3,
+   "n_turns": 3,
+   "final": [
+    14,
+    14
+   ],
+   "apply": [
+    [
+     "full",
+     "merge"
+    ],
+    [
+     "merge",
+     "merge"
+    ],
+    [
+     "merge",
+     "merge"
+    ]
+   ]
+  },
+  {
+   "key": "T4_someip:lean",
+   "done": true,
+   "coder_in": 2741,
+   "coder_out": 697,
+   "haiku": 0,
+   "fixes": 0,
+   "first_try": 3,
+   "n_turns": 3,
+   "final": [
+    14,
+    14
+   ],
+   "apply": [
+    [
+     "full"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ]
+   ]
+  },
+  {
+   "key": "T5_long_session:raw",
+   "done": true,
+   "coder_in": 30151,
+   "coder_out": 9126,
+   "haiku": 0,
+   "fixes": 0,
+   "first_try": 8,
+   "n_turns": 8,
+   "final": [
+    12,
+    12
+   ],
+   "apply": [
+    [
+     "full",
+     "merge"
+    ],
+    [
+     "full",
+     "merge"
+    ],
+    [
+     "full",
+     "merge"
+    ],
+    [
+     "full",
+     "merge"
+    ],
+    [
+     "full",
+     "merge"
+    ],
+    [
+     "full",
+     "merge"
+    ],
+    [
+     "full",
+     "merge"
+    ],
+    [
+     "full",
+     "merge"
+    ]
+   ]
+  },
+  {
+   "key": "T5_long_session:lean",
+   "done": true,
+   "coder_in": 10540,
+   "coder_out": 2020,
+   "haiku": 2231,
+   "fixes": 0,
+   "first_try": 8,
+   "n_turns": 8,
+   "final": [
+    12,
+    12
+   ],
+   "apply": [
+    [
+     "full"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge",
+     "merge",
+     "merge"
+    ],
+    [
+     "merge",
+     "merge",
+     "merge"
+    ],
+    [
+     "merge",
+     "merge",
+     "merge"
+    ],
+    [
+     "merge",
+     "merge",
+     "merge"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge",
+     "merge",
+     "merge",
+     "merge"
+    ]
+   ]
+  }
+ ],
+ "spec_tokens": {
+  "T1_can_parser#0": [
+   281,
+   186
+  ],
+  "T1_can_parser#1": [
+   192,
+   114
+  ],
+  "T1_can_parser#2": [
+   205,
+   125
+  ],
+  "T1_can_parser#3": [
+   168,
+   92
+  ],
+  "T2_bugfix_logcat#0": [
+   152,
+   75
+  ],
+  "T2_bugfix_logcat#1": [
+   183,
+   105
+  ],
+  "T3_large_file#0": [
+   172,
+   113
+  ],
+  "T3_large_file#1": [
+   155,
+   77
+  ],
+  "T3_large_file#2": [
+   205,
+   143
+  ],
+  "T4_someip#0": [
+   251,
+   175
+  ],
+  "T4_someip#1": [
+   193,
+   129
+  ],
+  "T4_someip#2": [
+   193,
+   113
+  ],
+  "T5_long_session#0": [
+   156,
+   79
+  ],
+  "T5_long_session#1": [
+   113,
+   39
+  ],
+  "T5_long_session#2": [
+   138,
+   62
+  ],
+  "T5_long_session#3": [
+   171,
+   117
+  ],
+  "T5_long_session#4": [
+   155,
+   77
+  ],
+  "T5_long_session#5": [
+   146,
+   71
+  ],
+  "T5_long_session#6": [
+   115,
+   58
+  ],
+  "T5_long_session#7": [
+   147,
+   86
+  ]
+ }
+}

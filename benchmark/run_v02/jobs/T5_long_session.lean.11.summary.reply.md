@@ -1,0 +1,11 @@
+- Goal: a `SignalMonitor(window: int)` class in `signal_monitor.py` that keeps the last `window` values.
+- Constraint: a `window` below 1 raises ValueError.
+- Existing methods: `add(value)` stores a value, `values()` lists stored values oldest to newest, and `mean()` gives None when empty.
+- Requested addition: `min()` and `max()` over the window, each None when the window is empty; whether they were added is not shown in the transcript.
+- Earlier request: `set_threshold(low, high)` sets the thresholds used by `add()`; `add()` returns 'HIGH' for value > high, 'LOW' for value < low, and None otherwise.
+- Until a threshold is set, `add()` always returns None.
+- Newest request: add hysteresis through `set_threshold(low, high, hysteresis=0.0)`.
+- Hysteresis rule: after 'HIGH' is reported, 'HIGH' is not reported again until a value < high - hysteresis; after 'LOW', 'LOW' is not reported again until a value > low + hysteresis.
+- Users write requests in Vietnamese; the deliverable is Python code.
+- The latest assistant reply names `signal_monitor.py` with its code omitted, so whether `set_threshold` (or the hysteresis change) was implemented is unverified.
+- No tests or run results appear in the text, so whether any code works is unverified.

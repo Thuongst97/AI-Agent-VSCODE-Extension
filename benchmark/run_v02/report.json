@@ -1,0 +1,155 @@
+{
+ "rows": [
+  {
+   "key": "T1_can_parser:lean",
+   "done": true,
+   "coder_in": 4623,
+   "coder_out": 979,
+   "haiku": 0,
+   "fixes": 0,
+   "first_try": 4,
+   "n_turns": 4,
+   "final": [
+    15,
+    15
+   ],
+   "apply": [
+    [
+     "full"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ]
+   ]
+  },
+  {
+   "key": "T2_bugfix_logcat:lean",
+   "done": true,
+   "coder_in": 3940,
+   "coder_out": 213,
+   "haiku": 0,
+   "fixes": 0,
+   "first_try": 2,
+   "n_turns": 2,
+   "final": [
+    8,
+    8
+   ],
+   "apply": [
+    [
+     "merge"
+    ],
+    [
+     "merge",
+     "merge"
+    ]
+   ]
+  },
+  {
+   "key": "T3_large_file:lean",
+   "done": true,
+   "coder_in": 1741,
+   "coder_out": 383,
+   "haiku": 0,
+   "fixes": 0,
+   "first_try": 3,
+   "n_turns": 3,
+   "final": [
+    9,
+    9
+   ],
+   "apply": [
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ]
+   ]
+  },
+  {
+   "key": "T4_someip:lean",
+   "done": true,
+   "coder_in": 2986,
+   "coder_out": 912,
+   "haiku": 0,
+   "fixes": 0,
+   "first_try": 3,
+   "n_turns": 3,
+   "final": [
+    14,
+    14
+   ],
+   "apply": [
+    [
+     "full"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ]
+   ]
+  },
+  {
+   "key": "T5_long_session:lean",
+   "done": true,
+   "coder_in": 8023,
+   "coder_out": 1766,
+   "haiku": 2307,
+   "fixes": 0,
+   "first_try": 8,
+   "n_turns": 8,
+   "final": [
+    12,
+    12
+   ],
+   "apply": [
+    [
+     "full"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ],
+    [
+     "merge"
+    ]
+   ]
+  }
+ ],
+ "spec_tokens": {
+  "T1_can_parser#0": [
+   318,
+   224
+  ],
+  "T4_someip#0": [
+   288,
+   186
+  ]
+ }
+}

@@ -1,0 +1,271 @@
+{
+  "name": "token-guard",
+  "displayName": "Token Guard",
+  "description": "@lean chat participant that compresses context before it reaches Copilot (log filtering, history masking, helper model) to save tokens",
+  "version": "0.3.2",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "AI",
+    "Chat"
+  ],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "chatParticipants": [
+      {
+        "id": "tokenGuard.lean",
+        "name": "lean",
+        "fullName": "Token Guard",
+        "description": "Token-saving Copilot: compresses logs, history and code before sending",
+        "isSticky": true,
+        "commands": [
+          {
+            "name": "code",
+            "description": "Skip the router and send to Copilot (still compressed)"
+          },
+          {
+            "name": "ask",
+            "description": "Ask the helper model (company model, or the cheap Copilot helper)"
+          },
+          {
+            "name": "raw",
+            "description": "Send to Copilot WITHOUT compression (baseline for comparison)"
+          },
+          {
+            "name": "stats",
+            "description": "Show token usage for this session"
+          }
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "tokenGuard.setApiKey",
+        "title": "Set Company API Key",
+        "category": "Token Guard"
+      },
+      {
+        "command": "tokenGuard.testCompany",
+        "title": "Test Company Endpoint",
+        "category": "Token Guard"
+      },
+      {
+        "command": "tokenGuard.testHelper",
+        "title": "Test Helper Model",
+        "category": "Token Guard"
+      },
+      {
+        "command": "tokenGuard.selectHelperModel",
+        "title": "Select Helper Model...",
+        "category": "Token Guard"
+      },
+      {
+        "command": "tokenGuard.selectLeanModel",
+        "title": "Select Model for @lean...",
+        "category": "Token Guard"
+      },
+      {
+        "command": "tokenGuard.resetBudget",
+        "title": "Reset Budget",
+        "category": "Token Guard"
+      },
+      {
+        "command": "tokenGuard.showStats",
+        "title": "Show Stats",
+        "category": "Token Guard"
+      },
+      {
+        "command": "tokenGuard.openFullLog",
+        "title": "Open Full Log",
+        "category": "Token Guard"
+      }
+    ],
+    "configuration": {
+      "title": "Token Guard",
+      "properties": {
+        "tokenGuard.company.baseUrl": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "OpenAI-compatible base URL of the company model, e.g. `https://noa.company.local/v1`. A full endpoint (`.../v1/chat/completions` or `.../v1/completions`) also works."
+        },
+        "tokenGuard.company.model": {
+          "type": "string",
+          "default": "",
+          "description": "Company model name (the \"model\" field of the request)."
+        },
+        "tokenGuard.company.apiStyle": {
+          "type": "string",
+          "enum": [
+            "chat",
+            "completion"
+          ],
+          "default": "chat",
+          "markdownDescription": "`chat` → POST /chat/completions (messages). `completion` → POST /completions (prompt)."
+        },
+        "tokenGuard.company.timeoutMs": {
+          "type": "number",
+          "default": 30000,
+          "description": "Timeout for one company model call, in milliseconds. In `auto` helper mode, a timeout falls back to the Copilot helper."
+        },
+        "tokenGuard.company.extraHeaders": {
+          "type": "object",
+          "default": {},
+          "description": "Extra HTTP headers required by the internal gateway."
+        },
+        "tokenGuard.budget.limit": {
+          "type": "number",
+          "default": 50000,
+          "description": "Copilot token budget (input + output) per session. Helper calls that run on Copilot are counted too."
+        },
+        "tokenGuard.history.keepRecentTurns": {
+          "type": "number",
+          "default": 3,
+          "description": "Number of most recent turns kept verbatim; older turns are summarized by the helper model."
+        },
+        "tokenGuard.router.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Let the helper model answer general knowledge questions directly instead of the main Copilot model."
+        },
+        "tokenGuard.spec.rewrite": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "always",
+            "never"
+          ],
+          "default": "auto",
+          "markdownDescription": "Rewrite the prompt as a concise English spec with the helper model. `auto`: only when the prompt is Vietnamese or long and at least `#tokenGuard.spec.minTokens#` tokens.",
+          "enumDescriptions": [
+            "Only for long or Vietnamese prompts",
+            "Always rewrite",
+            "Never rewrite"
+          ]
+        },
+        "tokenGuard.output.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "vi",
+            "en",
+            "translate"
+          ],
+          "default": "auto",
+          "description": "Language of the prose in answers (code always stays in English).",
+          "enumDescriptions": [
+            "Vietnamese prompt → Copilot writes the prose in Vietnamese",
+            "Always Vietnamese prose",
+            "Always English (fewest tokens)",
+            "Copilot answers in English, the helper model translates the prose (slower, no streaming)"
+          ]
+        },
+        "tokenGuard.log.minLines": {
+          "type": "number",
+          "default": 20,
+          "description": "Minimum number of log lines before log filtering kicks in."
+        },
+        "tokenGuard.log.aiDigestAboveLines": {
+          "type": "number",
+          "default": 80,
+          "description": "If the rule-filtered log is still longer than this, ask the helper model to condense it further."
+        },
+        "tokenGuard.context.maxLines": {
+          "type": "number",
+          "default": 200,
+          "description": "Maximum lines of code sent as context (selection, enclosing function, #file)."
+        },
+        "tokenGuard.history.maskOldCode": {
+          "type": "boolean",
+          "default": true,
+          "description": "Replace code blocks in older answers with a one-line note and attach the current version of that code from disk instead."
+        },
+        "tokenGuard.history.keepCodeTurns": {
+          "type": "number",
+          "default": 1,
+          "description": "Number of most recent answers whose code blocks are kept verbatim."
+        },
+        "tokenGuard.spec.minTokens": {
+          "type": "number",
+          "default": 150,
+          "description": "In auto mode, only rewrite prompts (logs excluded) of at least this many tokens."
+        },
+        "tokenGuard.model.vendor": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Force @lean to use a model from this vendor (e.g. copilot). Empty = the model selected in chat. Set automatically by **[Choose from available models](command:tokenGuard.selectLeanModel)**."
+        },
+        "tokenGuard.model.family": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Force @lean to use this model family (e.g. gpt-4.1). Empty = the model selected in chat. **[Choose from available models](command:tokenGuard.selectLeanModel)**."
+        },
+        "tokenGuard.helper.provider": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "company",
+            "copilot",
+            "off"
+          ],
+          "default": "auto",
+          "enumDescriptions": [
+            "Company model first; if it is not configured or fails, fall back to a cheap Copilot model (the company model is retried after 5 minutes)",
+            "Company model only",
+            "Cheap Copilot model only",
+            "No helper model: rule-based compression only"
+          ],
+          "markdownDescription": "Which model does the helper jobs (routing, history summaries, spec rewrite, log digest, translation). Helper calls on Copilot are **counted in the Copilot budget**; see `#tokenGuard.helper.copilotTasks#`.",
+          "order": 1
+        },
+        "tokenGuard.helper.copilotFamily": {
+          "type": "string",
+          "default": "",
+          "order": 2,
+          "markdownDescription": "Model family used as the fallback helper. **[Choose from available models](command:tokenGuard.selectHelperModel)**. Empty = pick the cheapest Copilot model automatically: GPT-6 Luna or Claude Haiku 5.5 ($0.10 input / $0.50 output per 1M tokens on GitHub's price table), then other Luna/nano/flash models. Prices change — pin a model here if needed."
+        },
+        "tokenGuard.helper.copilotTasks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "router",
+              "answer",
+              "summary",
+              "spec",
+              "logDigest",
+              "translate"
+            ]
+          },
+          "default": [
+            "summary"
+          ],
+          "uniqueItems": true,
+          "markdownDescription": "Helper jobs allowed to run on the Copilot helper. Each call costs Copilot tokens, so only jobs that save more than they cost are on by default: `summary` (paid once, saves on every later turn). Add `router`/`answer` if the cheap model is free on your plan; `spec`, `logDigest` and `translate` usually cost more tokens than they save when billed to Copilot.",
+          "order": 4
+        },
+        "tokenGuard.helper.copilotVendor": {
+          "type": "string",
+          "default": "copilot",
+          "order": 3,
+          "markdownDescription": "Vendor of the fallback helper model (`copilot`, or another model provider installed in VS Code). Set automatically by **[Choose from available models](command:tokenGuard.selectHelperModel)**."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "npx @vscode/vsce package --allow-missing-repository",
+    "bench": "node bench/offline.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "~1.96.0",
+    "js-tiktoken": "^1.0.21",
+    "typescript": "^5.6.0"
+  }
+}

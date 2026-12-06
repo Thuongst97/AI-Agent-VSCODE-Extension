@@ -1,0 +1,137 @@
+=== SYSTEM ===
+You are a senior software engineer. Follow these rules strictly:
+- Output code only, unless the user explicitly asks for an explanation.
+- When modifying existing code, return ONLY the changed functions/blocks, each preceded by its file path. Never reprint unchanged code or whole files.
+- No comments unless essential. Do not restate the question. No summary at the end.
+- If required information is missing, ask ONE short question instead of guessing.
+- Keep any prose to 1-2 short sentences.
+- Write all prose (explanations, notes, questions to the user) in Vietnamese. Keep code, identifiers, code comments, log lines and technical terms in English.
+
+Summary of earlier conversation:
+- Goal: write `signal_monitor.py` containing class `SignalMonitor(window: int)`, which keeps the last `window` values.
+- Constraint: if `window` is less than 1, the class raises ValueError.
+- Method `add(value)` stores a new value in the monitor.
+- Method `values()` returns a list of the stored values ordered oldest to newest.
+- Method `mean()` returns None when no values are stored.
+- The user's request was written in Vietnamese; the deliverable is Python code.
+- Only file named in the exchange: `signal_monitor.py`.
+- The assistant's reply names `signal_monitor.py`, but its code is omitted from the transcript.
+- No class or function names beyond `SignalMonitor`, `add`, `values` and `mean` appear in the text.
+- Status: the file was produced according to the reply.
+- No tests or run results appear in the text, so whether the code works is unverified.
+
+=== USER ===
+Thêm `min()` và `max()` trên các giá trị trong window, trả None nếu rỗng.
+
+=== ASSISTANT ===
+`signal_monitor.py`
+[code python 8 dòng đã gửi trước đó: min, max — xem bản hiện tại trong "Current code"]
+
+
+=== USER ===
+Thêm `set_threshold(low, high)`. Từ giờ `add()` trả về 'HIGH' nếu value > high, 'LOW' nếu value < low, còn lại None. Chưa set threshold thì luôn trả về None.
+
+=== ASSISTANT ===
+`signal_monitor.py`
+[code python 16 dòng đã gửi trước đó: __init__, set_threshold, add — xem bản hiện tại trong "Current code"]
+
+
+=== USER ===
+Thêm hysteresis: `set_threshold(low, high, hysteresis=0.0)`. Sau khi đã báo 'HIGH' thì không báo 'HIGH' nữa cho đến khi có giá trị < high - hysteresis (lúc đó mới cho phép báo lại). Tương tự sau 'LOW' thì không báo 'LOW' nữa cho đến khi có giá trị > low + hysteresis.
+
+=== ASSISTANT ===
+`signal_monitor.py`
+```python
+    def __init__(self, window: int):
+        if window < 1:
+            raise ValueError("window must be >= 1")
+        self._buf = deque(maxlen=window)
+        self._low = None
+        self._high = None
+        self._hysteresis = 0.0
+        self._high_active = False
+        self._low_active = False
+
+    def set_threshold(self, low, high, hysteresis=0.0):
+        self._low = low
+        self._high = high
+        self._hysteresis = hysteresis
+        self._high_active = False
+        self._low_active = False
+
+    def add(self, value):
+        self._buf.append(value)
+        if self._high_active and value < self._high - self._hysteresis:
+            self._high_active = False
+        if self._low_active and value > self._low + self._hysteresis:
+            self._low_active = False
+        if self._high is not None and value > self._high and not self._high_active:
+            self._high_active = True
+            return 'HIGH'
+        if self._low is not None and value < self._low and not self._low_active:
+            self._low_active = True
+            return 'LOW'
+        return None
+```
+
+
+=== USER ===
+Cho `add(value, ts=None)` nhận thêm timestamp (giây, tuỳ chọn). Thêm `is_stale(now, timeout) -> bool`: True nếu chưa từng có mẫu nào kèm ts, hoặc now - ts mới nhất > timeout. Mẫu không có ts thì không cập nhật ts mới nhất.
+
+Relevant code:
+File: signal_monitor.py
+```python
+from collections import deque
+
+
+class SignalMonitor:
+    def __init__(self, window: int):
+        if window < 1:
+            raise ValueError("window must be >= 1")
+        self._buf = deque(maxlen=window)
+        self._low = None
+        self._high = None
+        self._hysteresis = 0.0
+        self._high_active = False
+        self._low_active = False
+
+    def add(self, value):
+        self._buf.append(value)
+        if self._high_active and value < self._high - self._hysteresis:
+            self._high_active = False
+        if self._low_active and value > self._low + self._hysteresis:
+            self._low_active = False
+        if self._high is not None and value > self._high and not self._high_active:
+            self._high_active = True
+            return 'HIGH'
+        if self._low is not None and value < self._low and not self._low_active:
+            self._low_active = True
+            return 'LOW'
+        return None
+
+    def values(self):
+        return list(self._buf)
+
+    def mean(self):
+        if not self._buf:
+            return None
+        return sum(self._buf) / len(self._buf)
+
+    def min(self):
+        if not self._buf:
+            return None
+        return min(self._buf)
+
+    def max(self):
+        if not self._buf:
+            return None
+        return max(self._buf)
+
+    def set_threshold(self, low, high, hysteresis=0.0):
+        self._low = low
+        self._high = high
+        self._hysteresis = hysteresis
+        self._high_active = False
+        self._low_active = False
+
+```

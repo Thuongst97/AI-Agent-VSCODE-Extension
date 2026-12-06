@@ -1,0 +1,9 @@
+- Goal: write `signal_monitor.py` with a class `SignalMonitor(window: int)` that keeps the `window` most recent values.
+- Constraint: if `window` is less than 1, the constructor raises ValueError.
+- Required methods: `add(value)` stores a value; `values()` returns the current values as a list ordered oldest to newest; `mean()` returns None when no values are stored.
+- Earlier request (Vietnamese): add `min()` and `max()` over the window's values, returning None when empty; the transcript does not show whether these were added.
+- New request (Vietnamese): add `set_threshold(low, high)`.
+- Agreed behaviour: from now on `add()` returns 'HIGH' if value > high, 'LOW' if value < low, otherwise None.
+- Agreed behaviour: until a threshold is set, `add()` always returns None.
+- The assistant's latest reply names `signal_monitor.py` three times, but its code is omitted, so it is not shown what was changed.
+- Status: the transcript does not show whether `set_threshold` was implemented, whether the file runs, or whether any test was run.

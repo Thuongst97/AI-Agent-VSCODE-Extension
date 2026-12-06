@@ -1,0 +1,142 @@
+{
+  "logs": [
+    {
+      "name": "Java crash (CarService NPE)",
+      "lines": [
+        689,
+        25
+      ],
+      "tokens": [
+        28176,
+        540
+      ],
+      "keysOk": true
+    },
+    {
+      "name": "Native crash (VHAL SIGSEGV)",
+      "lines": [
+        496,
+        20
+      ],
+      "tokens": [
+        23600,
+        591
+      ],
+      "keysOk": true
+    },
+    {
+      "name": "ANR (Car media)",
+      "lines": [
+        503,
+        18
+      ],
+      "tokens": [
+        21061,
+        537
+      ],
+      "keysOk": true
+    }
+  ],
+  "session": [
+    {
+      "turn": 1,
+      "raw": 26,
+      "lean": 128,
+      "cumRaw": 26,
+      "cumLean": 128
+    },
+    {
+      "turn": 2,
+      "raw": 1454,
+      "lean": 1556,
+      "cumRaw": 1480,
+      "cumLean": 1684
+    },
+    {
+      "turn": 3,
+      "raw": 3045,
+      "lean": 3147,
+      "cumRaw": 4525,
+      "cumLean": 4831
+    },
+    {
+      "turn": 4,
+      "raw": 4694,
+      "lean": 4796,
+      "cumRaw": 9219,
+      "cumLean": 9627
+    },
+    {
+      "turn": 5,
+      "raw": 6143,
+      "lean": 4949,
+      "cumRaw": 15362,
+      "cumLean": 14576
+    },
+    {
+      "turn": 6,
+      "raw": 7862,
+      "lean": 5085,
+      "cumRaw": 23224,
+      "cumLean": 19661
+    },
+    {
+      "turn": 7,
+      "raw": 9306,
+      "lean": 4873,
+      "cumRaw": 32530,
+      "cumLean": 24534
+    },
+    {
+      "turn": 8,
+      "raw": 10270,
+      "lean": 4387,
+      "cumRaw": 42800,
+      "cumLean": 28921
+    },
+    {
+      "turn": 9,
+      "raw": 11156,
+      "lean": 3557,
+      "cumRaw": 53956,
+      "cumLean": 32478
+    },
+    {
+      "turn": 10,
+      "raw": 12047,
+      "lean": 3003,
+      "cumRaw": 66003,
+      "cumLean": 35481
+    }
+  ],
+  "context": {
+    "file": 8315,
+    "fn": 544
+  },
+  "output": {
+    "wholeFile": 8315,
+    "fnOnly": 544
+  },
+  "spec": [
+    {
+      "vi": 52,
+      "en": 34
+    },
+    {
+      "vi": 48,
+      "en": 27
+    },
+    {
+      "vi": 53,
+      "en": 31
+    },
+    {
+      "vi": 46,
+      "en": 27
+    },
+    {
+      "vi": 36,
+      "en": 26
+    }
+  ]
+}

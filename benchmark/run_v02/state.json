@@ -1,0 +1,554 @@
+{
+ "specs": {
+  "T1_can_parser": [
+   "Task: Write Python module `can_log.py` that parses candump log lines. Each line has the form `(1701234567.123456) can0 1A0#DEADBEEF` (timestamp in parentheses, channel name, CAN ID in hex, `#`, data in hex). Provide dataclass `Frame(ts: float, channel: str, can_id: int, data: bytes, is_extended: bool = False, is_fd: bool = False)`, function `parse_line(line) -> Frame | None`, and function `parse_file(lines) -> list[Frame]`.\nConstraints:\n- `parse_line` strips leading and trailing whitespace from the line.\n- Accept lowercase hex.\n- Data may be empty, e.g. `1A0#`.\n- `parse_line` returns None for: a line in the wrong format; a timestamp that is not a number; a CAN ID that is not hex; data with an odd number of hex characters; data longer than 8 bytes.\n- `parse_file` skips lines that fail to parse and keeps the original order.",
+   null,
+   null,
+   null
+  ],
+  "T2_bugfix_logcat": [
+   null,
+   null
+  ],
+  "T3_large_file": [
+   null,
+   null,
+   null
+  ],
+  "T4_someip": [
+   "Task: Write module `someip.py`. Provide dataclass `SomeIpHeader(service_id, method_id, length, client_id, session_id, protocol_version=1, interface_version=1, message_type=0, return_code=0)`, function `serialize_header(h) -> bytes`, and function `deserialize_header(data) -> SomeIpHeader`.\nConstraints:\n- `serialize_header` returns exactly 16 bytes, big-endian, in this order: service_id (2 bytes), method_id (2 bytes), length (4 bytes), client_id (2 bytes), session_id (2 bytes), protocol_version, interface_version, message_type, return_code (1 byte each).\n- `serialize_header` raises ValueError for values outside their range.\n- `deserialize_header` reads the first 16 bytes and ignores any extra bytes.\n- `deserialize_header` raises ValueError if there are fewer than 16 bytes.",
+   null,
+   null
+  ],
+  "T5_long_session": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ },
+ "spec_job": {
+  "id": "specs",
+  "kind": "spec",
+  "model": "haiku",
+  "payload": "/home/claude/aict-bench/run_v02/jobs/specs.payload.md",
+  "reply": "/home/claude/aict-bench/run_v02/jobs/specs.reply.json"
+ },
+ "spec_tokens": {
+  "T1_can_parser#0": [
+   318,
+   224
+  ],
+  "T4_someip#0": [
+   288,
+   186
+  ]
+ },
+ "branches": {
+  "T1_can_parser:lean": {
+   "task": "T1_can_parser",
+   "mode": "lean",
+   "turn": 4,
+   "fixes": 0,
+   "fix_pending": null,
+   "transcript": [
+    {
+     "user": "Viết module Python `can_log.py` để parse log candump. Mỗi dòng có dạng `(1701234567.123456) can0 1A0#DEADBEEF` (timestamp trong ngoặc, tên kênh, CAN ID hex, dấu #, data hex). Cần dataclass `Frame(ts: float, channel: str, can_id: int, data: bytes, is_extended: bool = False, is_fd: bool = False)`, hàm `parse_line(line) -> Frame | None` (bỏ khoảng trắng đầu cuối, chấp nhận hex chữ thường, data có thể rỗng `1A0#`; dòng sai định dạng, timestamp không phải số, ID không phải hex, data số ký tự lẻ hoặc data quá 8 byte thì trả về None), và `parse_file(lines) -> list[Frame]` bỏ qua dòng lỗi, giữ thứ tự.",
+     "assistant": "```python\nimport math\nimport re\nfrom dataclasses import dataclass\n\n_LINE_RE = re.compile(r\"\\(([^()\\s]*)\\)\\s+(\\S+)\\s+([^#\\s]*)#(\\S*)\")\n_HEX_RE = re.compile(r\"[0-9A-Fa-f]+\")\n_HEX_OR_EMPTY_RE = re.compile(r\"[0-9A-Fa-f]*\")\n\n\n@dataclass\nclass Frame:\n    ts: float\n    channel: str\n    can_id: int\n    data: bytes\n    is_extended: bool = False\n    is_fd: bool = False\n\n\ndef parse_line(line) -> Frame | None:\n    match = _LINE_RE.fullmatch(line.strip())\n    if match is None:\n        return None\n    ts_str, channel, id_str, data_str = match.groups()\n    try:\n        ts = float(ts_str)\n    except ValueError:\n        return None\n    if not math.isfinite(ts):\n        return None\n    if _HEX_RE.fullmatch(id_str) is None:\n        return None\n    if _HEX_OR_EMPTY_RE.fullmatch(data_str) is None:\n        return None\n    if len(data_str) % 2 != 0 or len(data_str) > 16:\n        return None\n    return Frame(\n        ts=ts,\n        channel=channel,\n        can_id=int(id_str, 16),\n        data=bytes.fromhex(data_str),\n        is_extended=len(id_str) > 3,\n    )\n\n\ndef parse_file(lines) -> list[Frame]:\n    frames = []\n    for line in lines:\n        frame = parse_line(line)\n        if frame is not None:\n            frames.append(frame)\n    return frames\n```\n"
+    },
+    {
+     "user": "Thêm hàm `stats(frames) -> dict` trả về dict theo can_id, mỗi giá trị là `{'count', 'avg_period_ms', 'min_dlc', 'max_dlc'}`. avg_period_ms là trung bình khoảng cách giữa các frame liên tiếp cùng ID (sắp theo timestamp), đơn vị ms, làm tròn 3 chữ số, None nếu chỉ có 1 frame. dlc là số byte data. Danh sách rỗng trả về {}.",
+     "assistant": "File: can_log.py\n```python\ndef stats(frames) -> dict:\n    grouped = {}\n    for frame in frames:\n        grouped.setdefault(frame.can_id, []).append(frame)\n    result = {}\n    for can_id, items in grouped.items():\n        timestamps = sorted(f.ts for f in items)\n        dlcs = [len(f.data) for f in items]\n        if len(timestamps) > 1:\n            avg_period_ms = round(\n                (timestamps[-1] - timestamps[0]) / (len(timestamps) - 1) * 1000, 3\n            )\n        else:\n            avg_period_ms = None\n        result[can_id] = {\n            \"count\": len(items),\n            \"avg_period_ms\": avg_period_ms,\n            \"min_dlc\": min(dlcs),\n            \"max_dlc\": max(dlcs),\n        }\n    return result\n```\n"
+    },
+    {
+     "user": "Hỗ trợ thêm CAN FD và extended ID. CAN FD có dạng `1A0##1DEADBEEF`: sau `##` là 1 ký tự hex flag rồi mới đến data, data tối đa 64 byte, đặt is_fd=True; thiếu ký tự flag thì không hợp lệ. ID 3 ký tự hex là standard (tối đa 0x7FF), ID 8 ký tự hex là extended (tối đa 0x1FFFFFFF, is_extended=True); ID độ dài khác hoặc vượt giới hạn thì trả về None.",
+     "assistant": "File: can_log.py\n```python\ndef parse_line(line) -> Frame | None:\n    match = _LINE_RE.fullmatch(line.strip())\n    if match is None:\n        return None\n    ts_str, channel, id_str, data_str = match.groups()\n    try:\n        ts = float(ts_str)\n    except ValueError:\n        return None\n    if not math.isfinite(ts):\n        return None\n    if _HEX_RE.fullmatch(id_str) is None:\n        return None\n    if len(id_str) == 3:\n        is_extended = False\n        max_id = 0x7FF\n    elif len(id_str) == 8:\n        is_extended = True\n        max_id = 0x1FFFFFFF\n    else:\n        return None\n    can_id = int(id_str, 16)\n    if can_id > max_id:\n        return None\n    is_fd = data_str.startswith(\"#\")\n    if is_fd:\n        flag_and_data = data_str[1:]\n        if _HEX_RE.fullmatch(flag_and_data) is None:\n            return None\n        data_str = flag_and_data[1:]\n        max_len = 128\n    else:\n        max_len = 16\n    if _HEX_OR_EMPTY_RE.fullmatch(data_str) is None:\n        return None\n    if len(data_str) % 2 != 0 or len(data_str) > max_len:\n        return None\n    return Frame(\n        ts=ts,\n        channel=channel,\n        can_id=can_id,\n        data=bytes.fromhex(data_str),\n        is_extended=is_extended,\n        is_fd=is_fd,\n    )\n```\n"
+    },
+    {
+     "user": "Thêm `filter_by_id(frames, ids, mask=None) -> list[Frame]`: không có mask thì giữ frame có can_id nằm trong ids; có mask thì giữ frame nếu `(can_id & mask) == (id & mask)` với một id bất kỳ trong ids. Giữ thứ tự, không sửa list đầu vào, ids có thể là list hoặc set.",
+     "assistant": "File: can_log.py\n```python\ndef filter_by_id(frames, ids, mask=None) -> list[Frame]:\n    if mask is None:\n        wanted = frozenset(ids)\n        return [f for f in frames if f.can_id in wanted]\n    masked = frozenset(i & mask for i in ids)\n    return [f for f in frames if (f.can_id & mask) in masked]\n```\n"
+    }
+   ],
+   "steps": [
+    {
+     "kind": "turn",
+     "turn": 1,
+     "in": 369,
+     "out": 356,
+     "passed": 6,
+     "total": 6,
+     "apply": [
+      "full"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "turn",
+     "turn": 2,
+     "in": 1168,
+     "out": 188,
+     "passed": 8,
+     "total": 8,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "turn",
+     "turn": 3,
+     "in": 1331,
+     "out": 345,
+     "passed": 12,
+     "total": 12,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "turn",
+     "turn": 4,
+     "in": 1755,
+     "out": 90,
+     "passed": 15,
+     "total": 15,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    }
+   ],
+   "job": null,
+   "summaries": {},
+   "done": true,
+   "seq": 4,
+   "final": [
+    15,
+    15
+   ]
+  },
+  "T2_bugfix_logcat:lean": {
+   "task": "T2_bugfix_logcat",
+   "mode": "lean",
+   "turn": 2,
+   "fixes": 0,
+   "fix_pending": null,
+   "transcript": [
+    {
+     "user": "Service dashboard bị crash, logcat bên dưới. Sửa giúp anh: event có value là None (hoặc dict thiếu key \"value\") thì bỏ qua — handle() trả về False, không crash, không thay đổi state, không tính vào event_count và history. Áp dụng cho mọi prop.\n```\nI/CarAudioService: setGroupVolume zone=0 group=3 index=2\nD/PyVehicleService: event {'prop': 'HVAC_TEMP', 'value': 112}\nD/PyVehicleService: event {'prop': 'SPEED', 'value': None}\nE/PyVehicleService: Unhandled exception in event loop\nE/PyVehicleService: Traceback (most recent call last):\nE/PyVehicleService:   File \"/vendor/app/dashboard/service.py\", line 88, in _on_hal_event\nE/PyVehicleService:     self.tracker.handle(evt)\nE/PyVehicleService:   File \"/vendor/app/dashboard/vehicle_state.py\", line 57, in handle\nE/PyVehicleService:     handler(event[\"value\"])\nE/PyVehicleService:   File \"/vendor/app/dashboard/vehicle_state.py\", line 78, in _apply_speed\nE/PyVehicleService:     self.state.speed_kmh = round(value * 3.6, 1)\nE/PyVehicleService: TypeError: unsupported operand type(s) for *: 'NoneType' and 'float'\n```",
+     "assistant": "vehicle_state.py\n```python\n    def handle(self, event: dict) -> bool:\n        \"\"\"Apply one event. Returns True if the event was applied.\"\"\"\n        prop = event.get(\"prop\")\n        handler = self._handlers.get(prop)\n        if handler is None:\n            return False\n        value = event.get(\"value\")\n        if value is None:\n            return False\n        handler(value)\n        self._event_count += 1\n        self._record(prop, value)\n        return True\n```\n"
+    },
+    {
+     "user": "QA báo thêm 2 bug: 1) gear value 4 phải hiển thị 'D' nhưng đang ra 'R'. 2) average_speed() sai: có 3 event SPEED (10, 20, 30 m/s → 36/72/108 km/h) xen kẽ với event GEAR và FUEL, kết quả đúng phải là 72.0 nhưng đang ra 43.2. Sửa giúp anh.",
+     "assistant": "vehicle_state.py\n```python\nGEAR_MAP = {1: \"P\", 2: \"R\", 3: \"N\", 4: \"D\", 5: \"L\"}\n```\n\nvehicle_state.py\n```python\n    def average_speed(self) -> float:\n        \"\"\"Average of all received speed samples, in km/h.\"\"\"\n        if not self._speed_samples:\n            return 0.0\n        return round(sum(self._speed_samples) / len(self._speed_samples), 1)\n```\n"
+    }
+   ],
+   "steps": [
+    {
+     "kind": "turn",
+     "turn": 1,
+     "in": 1861,
+     "out": 105,
+     "passed": 5,
+     "total": 5,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      561,
+      12
+     ]
+    },
+    {
+     "kind": "turn",
+     "turn": 2,
+     "in": 2079,
+     "out": 108,
+     "passed": 8,
+     "total": 8,
+     "apply": [
+      "merge",
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    }
+   ],
+   "job": null,
+   "summaries": {},
+   "done": true,
+   "seq": 2,
+   "final": [
+    8,
+    8
+   ]
+  },
+  "T3_large_file:lean": {
+   "task": "T3_large_file",
+   "mode": "lean",
+   "turn": 3,
+   "fixes": 0,
+   "fix_pending": null,
+   "transcript": [
+    {
+     "user": "Trong hvac_controller.py, sửa `compute_target_temp`: thêm tham số `eco_mode: bool = False`; khi eco_mode thì cộng thêm 1.0°C vào target (sau phần bù nhiệt ngoài trời và bù zone sau), sau đó kẹp kết quả trong khoảng [MIN_TEMP, MAX_TEMP] rồi làm tròn 1 chữ số. Các hàm khác giữ nguyên.",
+     "assistant": "hvac_controller.py\n\n```python\ndef compute_target_temp(zone: str, outside_temp: float, user_setpoint: float, eco_mode: bool = False) -> float:\n    \"\"\"Target cabin temperature for a zone.\n\n    Compensates for outside temperature: hot outside -> aim slightly lower,\n    cold outside -> aim slightly higher. Rear zones get +0.5C.\n    \"\"\"\n    comp = (22.0 - outside_temp) * 0.1\n    target = user_setpoint + comp\n    if zone.startswith(\"rear\"):\n        target += 0.5\n    if eco_mode:\n        target += 1.0\n    target = max(MIN_TEMP, min(MAX_TEMP, target))\n    return round(target, 1)\n```\n"
+    },
+    {
+     "user": "Sửa `fan_speed_for` theo bảng bậc: |delta| < 1 → 1, < 3 → 2, < 6 → 3, còn lại → 4. Thêm tham số `defrost: bool = False`, khi defrost thì luôn trả về 4.",
+     "assistant": "hvac_controller.py\n\n```python\ndef fan_speed_for(delta: float, defrost: bool = False) -> int:\n    \"\"\"Fan level from temperature delta (target - current).\"\"\"\n    if defrost:\n        return 4\n    d = abs(delta)\n    if d < 1:\n        return 1\n    if d < 3:\n        return 2\n    if d < 6:\n        return 3\n    return 4\n```\n"
+    },
+    {
+     "user": "Thêm hàm `zone_summary(outside_temp, humidity, setpoints: dict, current: dict, eco_mode=False) -> list[tuple]` trả về list `(zone, target, fan)` sắp xếp theo tên zone, chỉ gồm các zone có trong setpoints. target = compute_target_temp(zone, outside_temp, setpoint, eco_mode); fan = fan_speed_for(target - nhiệt độ hiện tại của zone, defrost=defrost_required(outside_temp, humidity)); zone không có trong current thì coi nhiệt độ hiện tại bằng target.",
+     "assistant": "hvac_controller.py\n\n```python\ndef zone_summary(outside_temp: float, humidity: float, setpoints: dict, current: dict, eco_mode: bool = False) -> list[tuple]:\n    defrost = defrost_required(outside_temp, humidity)\n    result = []\n    for zone in sorted(setpoints):\n        target = compute_target_temp(zone, outside_temp, setpoints[zone], eco_mode)\n        cur = current.get(zone, target)\n        fan = fan_speed_for(target - cur, defrost=defrost)\n        result.append((zone, target, fan))\n    return result\n```\n"
+    }
+   ],
+   "steps": [
+    {
+     "kind": "turn",
+     "turn": 1,
+     "in": 359,
+     "out": 158,
+     "passed": 4,
+     "total": 4,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "turn",
+     "turn": 2,
+     "in": 517,
+     "out": 98,
+     "passed": 6,
+     "total": 6,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "turn",
+     "turn": 3,
+     "in": 865,
+     "out": 127,
+     "passed": 9,
+     "total": 9,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    }
+   ],
+   "job": null,
+   "summaries": {},
+   "done": true,
+   "seq": 3,
+   "final": [
+    9,
+    9
+   ]
+  },
+  "T4_someip:lean": {
+   "task": "T4_someip",
+   "mode": "lean",
+   "turn": 3,
+   "fixes": 0,
+   "fix_pending": null,
+   "transcript": [
+    {
+     "user": "Viết module `someip.py`: dataclass `SomeIpHeader(service_id, method_id, length, client_id, session_id, protocol_version=1, interface_version=1, message_type=0, return_code=0)`. Hàm `serialize_header(h) -> bytes` ra đúng 16 byte big-endian theo thứ tự: service_id (2B), method_id (2B), length (4B), client_id (2B), session_id (2B), protocol_version, interface_version, message_type, return_code (mỗi cái 1B); giá trị vượt phạm vi thì raise ValueError. Hàm `deserialize_header(data) -> SomeIpHeader` đọc 16 byte đầu (bỏ qua byte thừa), thiếu byte thì raise ValueError.",
+     "assistant": "someip.py\n```python\nimport struct\nfrom dataclasses import dataclass, fields\n\n_FORMAT = \">HHIHHBBBB\"\n_HEADER_SIZE = struct.calcsize(_FORMAT)\n_LIMITS = {\n    \"service_id\": 0xFFFF,\n    \"method_id\": 0xFFFF,\n    \"length\": 0xFFFFFFFF,\n    \"client_id\": 0xFFFF,\n    \"session_id\": 0xFFFF,\n    \"protocol_version\": 0xFF,\n    \"interface_version\": 0xFF,\n    \"message_type\": 0xFF,\n    \"return_code\": 0xFF,\n}\n\n\n@dataclass\nclass SomeIpHeader:\n    service_id: int\n    method_id: int\n    length: int\n    client_id: int\n    session_id: int\n    protocol_version: int = 1\n    interface_version: int = 1\n    message_type: int = 0\n    return_code: int = 0\n\n\ndef serialize_header(h: SomeIpHeader) -> bytes:\n    values = []\n    for f in fields(h):\n        value = getattr(h, f.name)\n        if not isinstance(value, int) or isinstance(value, bool):\n            raise ValueError(f\"{f.name} must be an int, got {value!r}\")\n        if not 0 <= value <= _LIMITS[f.name]:\n            raise ValueError(f\"{f.name} out of range: {value}\")\n        values.append(value)\n    return struct.pack(_FORMAT, *values)\n\n\ndef deserialize_header(data: bytes) -> SomeIpHeader:\n    if len(data) < _HEADER_SIZE:\n        raise ValueError(f\"need at least {_HEADER_SIZE} bytes, got {len(data)}\")\n    return SomeIpHeader(*struct.unpack(_FORMAT, bytes(data[:_HEADER_SIZE])))\n```\n"
+    },
+    {
+     "user": "Thêm `build_message(service_id, method_id, client_id, session_id, payload: bytes, message_type=0, interface_version=1) -> bytes` (length = 8 + len(payload), protocol_version = 1, return_code = 0, header + payload) và `parse_message(data) -> (SomeIpHeader, bytes)`: raise ValueError nếu ngắn hơn 16 byte, nếu trường length khác len(data) - 8, hoặc protocol_version khác 1.",
+     "assistant": "someip.py\n```python\ndef build_message(\n    service_id: int,\n    method_id: int,\n    client_id: int,\n    session_id: int,\n    payload: bytes,\n    message_type: int = 0,\n    interface_version: int = 1,\n) -> bytes:\n    header = SomeIpHeader(\n        service_id=service_id,\n        method_id=method_id,\n        length=8 + len(payload),\n        client_id=client_id,\n        session_id=session_id,\n        protocol_version=1,\n        interface_version=interface_version,\n        message_type=message_type,\n        return_code=0,\n    )\n    return serialize_header(header) + bytes(payload)\n\n\ndef parse_message(data: bytes) -> tuple[SomeIpHeader, bytes]:\n    if len(data) < _HEADER_SIZE:\n        raise ValueError(f\"need at least {_HEADER_SIZE} bytes, got {len(data)}\")\n    header = deserialize_header(data)\n    if header.length != len(data) - 8:\n        raise ValueError(f\"length mismatch: header {header.length}, actual {len(data) - 8}\")\n    if header.protocol_version != 1:\n        raise ValueError(f\"unsupported protocol_version: {header.protocol_version}\")\n    return header, bytes(data[_HEADER_SIZE:])\n```\n"
+    },
+    {
+     "user": "Thêm `encode_tlv(items: list[tuple[int, bytes]]) -> bytes` và `decode_tlv(data) -> list[tuple[int, bytes]]`. Mỗi phần tử: tag 2 byte big-endian, length 2 byte big-endian, rồi value. Tag ngoài 0..0xFFFF hoặc value dài hơn 0xFFFF thì raise ValueError; khi decode mà dữ liệu bị cụt thì raise ValueError; input rỗng trả về list rỗng.",
+     "assistant": "someip.py\n```python\ndef encode_tlv(items: list[tuple[int, bytes]]) -> bytes:\n    out = bytearray()\n    for tag, value in items:\n        if not isinstance(tag, int) or isinstance(tag, bool) or not 0 <= tag <= 0xFFFF:\n            raise ValueError(f\"tag out of range: {tag!r}\")\n        value = bytes(value)\n        if len(value) > 0xFFFF:\n            raise ValueError(f\"value too long: {len(value)}\")\n        out += struct.pack(\">HH\", tag, len(value)) + value\n    return bytes(out)\n\n\ndef decode_tlv(data: bytes) -> list[tuple[int, bytes]]:\n    data = bytes(data)\n    items = []\n    pos = 0\n    while pos < len(data):\n        if len(data) - pos < 4:\n            raise ValueError(f\"truncated TLV header at offset {pos}\")\n        tag, length = struct.unpack_from(\">HH\", data, pos)\n        pos += 4\n        if len(data) - pos < length:\n            raise ValueError(f\"truncated TLV value at offset {pos}\")\n        items.append((tag, data[pos:pos + length]))\n        pos += length\n    return items\n```\n"
+    }
+   ],
+   "steps": [
+    {
+     "kind": "turn",
+     "turn": 1,
+     "in": 331,
+     "out": 377,
+     "passed": 5,
+     "total": 5,
+     "apply": [
+      "full"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "turn",
+     "turn": 2,
+     "in": 1178,
+     "out": 267,
+     "passed": 10,
+     "total": 10,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "turn",
+     "turn": 3,
+     "in": 1477,
+     "out": 268,
+     "passed": 14,
+     "total": 14,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    }
+   ],
+   "job": null,
+   "summaries": {},
+   "done": true,
+   "seq": 3,
+   "final": [
+    14,
+    14
+   ]
+  },
+  "T5_long_session:lean": {
+   "task": "T5_long_session",
+   "mode": "lean",
+   "turn": 8,
+   "fixes": 0,
+   "fix_pending": null,
+   "transcript": [
+    {
+     "user": "Viết `signal_monitor.py` có class `SignalMonitor(window: int)` lưu `window` giá trị gần nhất (window < 1 thì raise ValueError). Có `add(value)`, `values()` trả list các giá trị hiện có (cũ → mới), `mean()` trả None nếu rỗng.",
+     "assistant": "`signal_monitor.py`\n```python\nfrom collections import deque\n\n\nclass SignalMonitor:\n    def __init__(self, window: int):\n        if window < 1:\n            raise ValueError(\"window must be >= 1\")\n        self._buf = deque(maxlen=window)\n\n    def add(self, value):\n        self._buf.append(value)\n\n    def values(self):\n        return list(self._buf)\n\n    def mean(self):\n        if not self._buf:\n            return None\n        return sum(self._buf) / len(self._buf)\n```\n"
+    },
+    {
+     "user": "Thêm `min()` và `max()` trên các giá trị trong window, trả None nếu rỗng.",
+     "assistant": "`signal_monitor.py`\n```python\n    def min(self):\n        if not self._buf:\n            return None\n        return min(self._buf)\n\n    def max(self):\n        if not self._buf:\n            return None\n        return max(self._buf)\n```\n"
+    },
+    {
+     "user": "Thêm `set_threshold(low, high)`. Từ giờ `add()` trả về 'HIGH' nếu value > high, 'LOW' nếu value < low, còn lại None. Chưa set threshold thì luôn trả về None.",
+     "assistant": "`signal_monitor.py`\n```python\n    def __init__(self, window: int):\n        if window < 1:\n            raise ValueError(\"window must be >= 1\")\n        self._buf = deque(maxlen=window)\n        self._low = None\n        self._high = None\n\n    def set_threshold(self, low, high):\n        self._low = low\n        self._high = high\n\n    def add(self, value):\n        self._buf.append(value)\n        if self._high is not None and value > self._high:\n            return 'HIGH'\n        if self._low is not None and value < self._low:\n            return 'LOW'\n        return None\n```\n"
+    },
+    {
+     "user": "Thêm hysteresis: `set_threshold(low, high, hysteresis=0.0)`. Sau khi đã báo 'HIGH' thì không báo 'HIGH' nữa cho đến khi có giá trị < high - hysteresis (lúc đó mới cho phép báo lại). Tương tự sau 'LOW' thì không báo 'LOW' nữa cho đến khi có giá trị > low + hysteresis.",
+     "assistant": "`signal_monitor.py`\n```python\n    def __init__(self, window: int):\n        if window < 1:\n            raise ValueError(\"window must be >= 1\")\n        self._buf = deque(maxlen=window)\n        self._low = None\n        self._high = None\n        self._hysteresis = 0.0\n        self._high_active = False\n        self._low_active = False\n\n    def set_threshold(self, low, high, hysteresis=0.0):\n        self._low = low\n        self._high = high\n        self._hysteresis = hysteresis\n        self._high_active = False\n        self._low_active = False\n\n    def add(self, value):\n        self._buf.append(value)\n        if self._high_active and value < self._high - self._hysteresis:\n            self._high_active = False\n        if self._low_active and value > self._low + self._hysteresis:\n            self._low_active = False\n        if self._high is not None and value > self._high and not self._high_active:\n            self._high_active = True\n            return 'HIGH'\n        if self._low is not None and value < self._low and not self._low_active:\n            self._low_active = True\n            return 'LOW'\n        return None\n```\n"
+    },
+    {
+     "user": "Cho `add(value, ts=None)` nhận thêm timestamp (giây, tuỳ chọn). Thêm `is_stale(now, timeout) -> bool`: True nếu chưa từng có mẫu nào kèm ts, hoặc now - ts mới nhất > timeout. Mẫu không có ts thì không cập nhật ts mới nhất.",
+     "assistant": "`signal_monitor.py`\n```python\n    def __init__(self, window: int):\n        if window < 1:\n            raise ValueError(\"window must be >= 1\")\n        self._buf = deque(maxlen=window)\n        self._low = None\n        self._high = None\n        self._hysteresis = 0.0\n        self._high_active = False\n        self._low_active = False\n        self._last_ts = None\n\n    def add(self, value, ts=None):\n        self._buf.append(value)\n        if ts is not None:\n            self._last_ts = ts\n        if self._high_active and value < self._high - self._hysteresis:\n            self._high_active = False\n        if self._low_active and value > self._low + self._hysteresis:\n            self._low_active = False\n        if self._high is not None and value > self._high and not self._high_active:\n            self._high_active = True\n            return 'HIGH'\n        if self._low is not None and value < self._low and not self._low_active:\n            self._low_active = True\n            return 'LOW'\n        return None\n\n    def is_stale(self, now, timeout) -> bool:\n        if self._last_ts is None:\n            return True\n        return now - self._last_ts > timeout\n```\n"
+    },
+    {
+     "user": "Thêm `rate_of_change()`: dùng các mẫu trong window có ts, trả (value cuối - value đầu) / (ts cuối - ts đầu) theo giây; None nếu ít hơn 2 mẫu có ts hoặc chênh lệch ts bằng 0.",
+     "assistant": "`signal_monitor.py`\n```python\n    def __init__(self, window: int):\n        if window < 1:\n            raise ValueError(\"window must be >= 1\")\n        self._buf = deque(maxlen=window)\n        self._ts = deque(maxlen=window)\n        self._low = None\n        self._high = None\n        self._hysteresis = 0.0\n        self._high_active = False\n        self._low_active = False\n        self._last_ts = None\n\n    def add(self, value, ts=None):\n        self._buf.append(value)\n        self._ts.append(ts)\n        if ts is not None:\n            self._last_ts = ts\n        if self._high_active and value < self._high - self._hysteresis:\n            self._high_active = False\n        if self._low_active and value > self._low + self._hysteresis:\n            self._low_active = False\n        if self._high is not None and value > self._high and not self._high_active:\n            self._high_active = True\n            return 'HIGH'\n        if self._low is not None and value < self._low and not self._low_active:\n            self._low_active = True\n            return 'LOW'\n        return None\n\n    def rate_of_change(self):\n        samples = [(v, t) for v, t in zip(self._buf, self._ts) if t is not None]\n        if len(samples) < 2:\n            return None\n        dt = samples[-1][1] - samples[0][1]\n        if dt == 0:\n            return None\n        return (samples[-1][0] - samples[0][0]) / dt\n```\n\nCần thêm deque `_ts` song song với `_buf` để biết mẫu nào trong window có ts.\n"
+    },
+    {
+     "user": "Thêm `reset()`: xoá hết giá trị, trạng thái cảnh báo và ts, nhưng giữ window và threshold.",
+     "assistant": "`signal_monitor.py`\n```python\n    def reset(self):\n        self._buf.clear()\n        self._ts.clear()\n        self._high_active = False\n        self._low_active = False\n        self._last_ts = None\n```\n"
+    },
+    {
+     "user": "Thêm `to_dict()` trả về dict với các key 'window', 'count', 'mean', 'min', 'max', 'last_alert'; last_alert là cảnh báo khác None gần nhất mà add() đã trả về kể từ lần reset cuối (None nếu chưa có).",
+     "assistant": "`signal_monitor.py`\n```python\n    def __init__(self, window: int):\n        if window < 1:\n            raise ValueError(\"window must be >= 1\")\n        self._buf = deque(maxlen=window)\n        self._ts = deque(maxlen=window)\n        self._low = None\n        self._high = None\n        self._hysteresis = 0.0\n        self._high_active = False\n        self._low_active = False\n        self._last_ts = None\n        self._last_alert = None\n\n    def add(self, value, ts=None):\n        self._buf.append(value)\n        self._ts.append(ts)\n        if ts is not None:\n            self._last_ts = ts\n        if self._high_active and value < self._high - self._hysteresis:\n            self._high_active = False\n        if self._low_active and value > self._low + self._hysteresis:\n            self._low_active = False\n        alert = None\n        if self._high is not None and value > self._high and not self._high_active:\n            self._high_active = True\n            alert = 'HIGH'\n        elif self._low is not None and value < self._low and not self._low_active:\n            self._low_active = True\n            alert = 'LOW'\n        if alert is not None:\n            self._last_alert = alert\n        return alert\n\n    def reset(self):\n        self._buf.clear()\n        self._ts.clear()\n        self._high_active = False\n        self._low_active = False\n        self._last_ts = None\n        self._last_alert = None\n\n    def to_dict(self):\n        return {\n            'window': self._buf.maxlen,\n            'count': len(self._buf),\n            'mean': self.mean(),\n            'min': self.min(),\n            'max': self.max(),\n            'last_alert': self._last_alert,\n        }\n```\n"
+    }
+   ],
+   "steps": [
+    {
+     "kind": "turn",
+     "turn": 1,
+     "in": 211,
+     "out": 115,
+     "passed": 2,
+     "total": 2,
+     "apply": [
+      "full"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "turn",
+     "turn": 2,
+     "in": 477,
+     "out": 56,
+     "passed": 3,
+     "total": 3,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "turn",
+     "turn": 3,
+     "in": 560,
+     "out": 147,
+     "passed": 5,
+     "total": 5,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "turn",
+     "turn": 4,
+     "in": 854,
+     "out": 290,
+     "passed": 7,
+     "total": 7,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "summary",
+     "haiku_in": 174,
+     "haiku_out": 198
+    },
+    {
+     "kind": "turn",
+     "turn": 5,
+     "in": 1338,
+     "out": 297,
+     "passed": 8,
+     "total": 8,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "summary",
+     "haiku_in": 338,
+     "haiku_out": 224
+    },
+    {
+     "kind": "turn",
+     "turn": 6,
+     "in": 1472,
+     "out": 393,
+     "passed": 10,
+     "total": 10,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "summary",
+     "haiku_in": 389,
+     "haiku_out": 240
+    },
+    {
+     "kind": "turn",
+     "turn": 7,
+     "in": 1674,
+     "out": 51,
+     "passed": 11,
+     "total": 11,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "summary",
+     "haiku_in": 438,
+     "haiku_out": 306
+    },
+    {
+     "kind": "turn",
+     "turn": 8,
+     "in": 1437,
+     "out": 417,
+     "passed": 12,
+     "total": 12,
+     "apply": [
+      "merge"
+     ],
+     "log": [
+      0,
+      0
+     ]
+    }
+   ],
+   "job": null,
+   "summaries": {
+    "1": "- Goal: write `signal_monitor.py` containing class `SignalMonitor(window: int)`, which keeps the last `window` values.\n- Constraint: if `window` is less than 1, the class raises ValueError.\n- Method `add(value)` stores a new value in the monitor.\n- Method `values()` returns a list of the stored values ordered oldest to newest.\n- Method `mean()` returns None when no values are stored.\n- The user's request was written in Vietnamese; the deliverable is Python code.\n- Only file named in the exchange: `signal_monitor.py`.\n- The assistant's reply names `signal_monitor.py`, but its code is omitted from the transcript.\n- No class or function names beyond `SignalMonitor`, `add`, `values` and `mean` appear in the text.\n- Status: the file was produced according to the reply.\n- No tests or run results appear in the text, so whether the code works is unverified.",
+    "2": "- Goal: write `signal_monitor.py` containing class `SignalMonitor(window: int)`, which keeps the last `window` values.\n- Constraint: if `window` is less than 1, the class raises ValueError.\n- Method `add(value)` stores a new value in the monitor.\n- Method `values()` returns a list of the stored values ordered oldest to newest.\n- Method `mean()` returns None when no values are stored.\n- Added request: add methods `min()` and `max()` over the values in the window, each returning None when the window is empty.\n- The user's requests are written in Vietnamese; the deliverable is Python code.\n- Only file named in the exchange: `signal_monitor.py`.\n- The assistant's latest reply names `signal_monitor.py`, but its code is omitted from the transcript, so whether `min()` and `max()` were added is not shown.\n- Status: the earlier version of `signal_monitor.py` was produced according to the reply.\n- No tests or run results appear in the text, so whether the code works is unverified.",
+    "3": "- Task: a `SignalMonitor(window: int)` class in `signal_monitor.py` that keeps the last `window` values.\n- Constraint: a `window` below 1 raises ValueError.\n- Existing methods: `add(value)` stores a value, `values()` lists stored values oldest to newest, and `mean()` gives None when empty.\n- Requested addition: `min()` and `max()` over the window, each None when the window is empty.\n- Whether `min()` and `max()` were actually added is not shown in the transcript.\n- Newly requested: `set_threshold(low, high)` sets the thresholds used by `add()`.\n- Under the new rule, `add()` returns 'HIGH' for value > high, 'LOW' for value < low, and None otherwise.\n- Until a threshold is set, `add()` always returns None.\n- Users write requests in Vietnamese; the deliverable is Python code.\n- The latest assistant reply names `signal_monitor.py` with its code omitted, so whether `set_threshold` was implemented is unverified.\n- No tests or run results appear in the text, so whether any code works is unverified.",
+    "4": "- Goal: a `SignalMonitor(window: int)` class in `signal_monitor.py` that keeps the last `window` values.\n- Constraint: a `window` below 1 raises ValueError.\n- Existing methods: `add(value)` stores a value, `values()` lists stored values oldest to newest, and `mean()` gives None when empty.\n- Requested addition: `min()` and `max()` over the window, each None when the window is empty; whether they were added is not shown in the transcript.\n- Earlier request: `set_threshold(low, high)` sets the thresholds used by `add()`; `add()` returns 'HIGH' for value > high, 'LOW' for value < low, and None otherwise.\n- Until a threshold is set, `add()` always returns None.\n- Newest request: add hysteresis through `set_threshold(low, high, hysteresis=0.0)`.\n- Hysteresis rule: after 'HIGH' is reported, 'HIGH' is not reported again until a value < high - hysteresis; after 'LOW', 'LOW' is not reported again until a value > low + hysteresis.\n- Users write requests in Vietnamese; the deliverable is Python code.\n- The latest assistant reply names `signal_monitor.py` with its code omitted, so whether `set_threshold` (or the hysteresis change) was implemented is unverified.\n- No tests or run results appear in the text, so whether any code works is unverified."
+   },
+   "done": true,
+   "seq": 12,
+   "final": [
+    12,
+    12
+   ]
+  }
+ }
+}

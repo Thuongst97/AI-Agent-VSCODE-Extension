@@ -1,6 +1,6 @@
 # Token Guard (`@lean`)
 
-> **Cài nhanh:** tải `release/token-guard-0.3.2.vsix` → VS Code: `Extensions` → `…` → `Install from VSIX…` (hoặc `code --install-extension token-guard-0.3.2.vsix`).
+> **Cài nhanh:** tải `release/token-guard-0.3.3.vsix` → VS Code: `Extensions` → `…` → `Install from VSIX…` (hoặc `code --install-extension token-guard-0.3.3.vsix`).
 > Benchmark và kết quả: thư mục `benchmark/` (`benchmark/RESULTS.md`).
 
 Chat participant cho VS Code giúp **Copilot tiết kiệm token**, bằng cách dùng **model nội bộ của công ty** (endpoint OpenAI-compatible) để làm các việc "rẻ" trước khi gửi sang Copilot.

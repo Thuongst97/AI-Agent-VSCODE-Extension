@@ -2,7 +2,8 @@
   "name": "token-guard",
   "displayName": "Token Guard",
   "description": "@lean chat participant that compresses context before it reaches Copilot (log filtering, history masking, helper model) to save tokens",
-  "version": "0.3.2",
+  "icon": "media/icon-128.png",
+  "version": "0.3.3",
   "publisher": "local",
   "license": "MIT",
   "engines": {

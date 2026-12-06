@@ -20,7 +20,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   storageDir = ctx.globalStorageUri;
 
   const participant = vscode.chat.createChatParticipant('tokenGuard.lean', handler);
-  participant.iconPath = new vscode.ThemeIcon('shield');
+  participant.iconPath = vscode.Uri.joinPath(ctx.extensionUri, 'media', 'icon.png');
 
   ctx.subscriptions.push(
     participant,

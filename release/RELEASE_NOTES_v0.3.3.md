@@ -1,12 +1,13 @@
-## Token Guard v0.3.2
+## Token Guard v0.3.3
 
 VS Code chat participant `@lean` that cuts Copilot token usage while keeping quality.
 
 ### Install
-Download `token-guard-0.3.2.vsix` → VS Code `Extensions` → `…` → `Install from VSIX…`
-(or `code --install-extension token-guard-0.3.2.vsix`).
+Download `token-guard-0.3.3.vsix` → VS Code `Extensions` → `…` → `Install from VSIX…`
+(or `code --install-extension token-guard-0.3.3.vsix`).
 
 ### What's new
+- New Token Guard icon for the `@lean` chat participant and the Extensions view.
 - All hints, menus and settings in English.
 - Helper fallback: when the company model is unavailable, Token Guard switches to a cheap Copilot model (5-min cooldown, then retries the company model).
 - Model picker in Settings (`Token Guard: Select Helper Model` / `Select Lean Model`).

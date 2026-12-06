@@ -4,3 +4,4 @@ bench/**
 node_modules/**
 tsconfig.json
 **/*.map
+media/icon.svg

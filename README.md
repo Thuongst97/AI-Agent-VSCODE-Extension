@@ -1,6 +1,6 @@
 # Token Guard (`@lean`)
 
-> **Cài nhanh:** tải `release/token-guard-0.3.3.vsix` → VS Code: `Extensions` → `…` → `Install from VSIX…` (hoặc `code --install-extension token-guard-0.3.3.vsix`).
+> **Cài nhanh:** tải `release/token-guard-0.4.0.vsix` → VS Code: `Extensions` → `…` → `Install from VSIX…` (hoặc `code --install-extension token-guard-0.4.0.vsix`).
 > Benchmark và kết quả: thư mục `benchmark/` (`benchmark/RESULTS.md`).
 
 Chat participant cho VS Code giúp **Copilot tiết kiệm token**, bằng cách dùng **model nội bộ của công ty** (endpoint OpenAI-compatible) để làm các việc "rẻ" trước khi gửi sang Copilot.
@@ -71,6 +71,16 @@ Mẹo: bôi đen đúng đoạn code cần sửa trước khi hỏi — extensio
 | `tokenGuard.log.aiDigestAboveLines` | 80 | Sau rule còn > N dòng thì nhờ AI rút gọn |
 | `tokenGuard.context.maxLines` | 200 | Giới hạn dòng code đưa vào |
 | `tokenGuard.output.language` | auto | Ngôn ngữ phần giải thích — xem bên dưới |
+
+## Thay đổi v0.4 — Lean agent, skills, tools
+- **Custom agent "Lean"** (chọn trong dropdown Agent của Copilot Chat): chỉ dùng tool `read`, `search`, `edit`, `todo` + 3 tool của Token Guard; instructions bắt đọc theo đoạn, không đọc log thô, trả lời ngắn.
+- **3 tool cho agent mode** (cũng gọi được bằng `#trimLog`, `#readSymbol`, `#runTrimmed`):
+  - `trimLog`: lọc logcat / tombstone / Gradle / Soong / JUnit, lưu log đầy đủ ra file.
+  - `readSymbol`: chỉ đọc một hàm / class (Kotlin, Java, C/C++, Python, TS…).
+  - `runTrimmed`: chạy build/test (có hỏi xác nhận), chỉ trả lỗi; output đầy đủ lưu ra file.
+- **2 skill**: `/android-log-triage`, `/build-error-fix`.
+- Lệnh **Token Guard: Customize Lean Agent** chép agent ra `.github/agents/lean-custom.agent.md` để sửa tools (nút "Configure Tools..." của VS Code) và instructions.
+- `/stats` có thêm dòng token mà các tool đã giữ lại không cho vào agent loop.
 
 ## Thay đổi v0.3.1 / v0.3.2
 - Chọn model ngay trong Settings: link "Select…" mở QuickPick (lệnh `Token Guard: Select Helper Model` / `Select Lean Model`), ghi vendor+family vào settings.

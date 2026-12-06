@@ -1,12 +1,16 @@
-## Token Guard v0.3.3
+## Token Guard v0.4.0
 
 VS Code chat participant `@lean` that cuts Copilot token usage while keeping quality.
 
 ### Install
-Download `token-guard-0.3.3.vsix` → VS Code `Extensions` → `…` → `Install from VSIX…`
-(or `code --install-extension token-guard-0.3.3.vsix`).
+Download `token-guard-0.4.0.vsix` → VS Code `Extensions` → `…` → `Install from VSIX…`
+(or `code --install-extension token-guard-0.4.0.vsix`).
 
 ### What's new
+- **Lean custom agent** in the Copilot Chat agents dropdown: limited tool set (`read`, `search`, `edit`, `todo` + Token Guard tools) and token-saving instructions.
+- **Agent-mode tools**: `#trimLog` (trim logcat/tombstone/Gradle/Soong/JUnit logs), `#readSymbol` (read one function or class), `#runTrimmed` (run build/test, return only errors; asks for confirmation). Full output is always saved to a file.
+- **Skills**: `/android-log-triage`, `/build-error-fix`.
+- `Token Guard: Customize Lean Agent` copies the agent to `.github/agents/` so teams can change its tools and instructions.
 - New Token Guard icon for the `@lean` chat participant and the Extensions view.
 - All hints, menus and settings in English.
 - Helper fallback: when the company model is unavailable, Token Guard switches to a cheap Copilot model (5-min cooldown, then retries the company model).

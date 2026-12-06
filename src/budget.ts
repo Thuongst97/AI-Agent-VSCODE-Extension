@@ -17,10 +17,12 @@ interface Totals {
   turns: number;
   answeredByHelper: number;
   helperCopilot: number; // Copilot tokens spent by the helper model (already included in copilotIn/Out)
+  toolCalls: number; // Token Guard tool calls made by Copilot agent mode
+  toolSaved: number; // estimated tokens kept out of the agent loop by those tools
 }
 
 const KEY = 'tokenGuard.totals';
-const EMPTY: Totals = { copilotIn: 0, copilotOut: 0, saved: 0, turns: 0, answeredByHelper: 0, helperCopilot: 0 };
+const EMPTY: Totals = { copilotIn: 0, copilotOut: 0, saved: 0, turns: 0, answeredByHelper: 0, helperCopilot: 0, toolCalls: 0, toolSaved: 0 };
 
 export class Budget {
   private totals: Totals;
@@ -42,6 +44,13 @@ export class Budget {
 
   get used(): number {
     return this.totals.copilotIn + this.totals.copilotOut;
+  }
+
+  /** A Token Guard tool returned keptChars instead of originalChars (≈4 chars per token). */
+  addToolSaving(originalChars: number, keptChars: number) {
+    this.totals.toolCalls++;
+    this.totals.toolSaved += Math.max(0, Math.round((originalChars - keptChars) / 4));
+    this.persist();
   }
 
   record(t: TurnStats) {
@@ -109,6 +118,8 @@ export class Budget {
       `| Estimated savings (vs. sending uncompressed) | ${fmt(t.saved)} |`,
       `| Helper on company model (${companyUsage.calls} calls, not counted) | ${fmt(companyUsage.promptTokens + companyUsage.completionTokens)} |`,
       `| Helper on Copilot (${copilotHelperUsage.calls} calls, included in total) | ${fmt(copilotHelperUsage.promptTokens + copilotHelperUsage.completionTokens)} |`,
+      ``,
+      `| Kept out of agent mode by Token Guard tools (${t.toolCalls} calls, estimate) | ${fmt(t.toolSaved)} |`,
       ``,
       `Turns: ${t.turns} — answered by the helper model: ${t.answeredByHelper}`,
       ``,

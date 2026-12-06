@@ -3,7 +3,7 @@
   "displayName": "Token Guard",
   "description": "@lean chat participant that compresses context before it reaches Copilot (log filtering, history masking, helper model) to save tokens",
   "icon": "media/icon-128.png",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "publisher": "local",
   "license": "MIT",
   "engines": {
@@ -82,6 +82,11 @@
       {
         "command": "tokenGuard.openFullLog",
         "title": "Open Full Log",
+        "category": "Token Guard"
+      },
+      {
+        "command": "tokenGuard.customizeAgent",
+        "title": "Customize Lean Agent (tools & instructions)",
         "category": "Token Guard"
       }
     ],
@@ -255,7 +260,115 @@
           "markdownDescription": "Vendor of the fallback helper model (`copilot`, or another model provider installed in VS Code). Set automatically by **[Choose from available models](command:tokenGuard.selectHelperModel)**."
         }
       }
-    }
+    },
+    "chatAgents": [
+      {
+        "path": "./agents/lean.agent.md"
+      }
+    ],
+    "chatSkills": [
+      {
+        "path": "./skills/android-log-triage/SKILL.md"
+      },
+      {
+        "path": "./skills/build-error-fix/SKILL.md"
+      }
+    ],
+    "languageModelTools": [
+      {
+        "name": "tokenGuard_trimLog",
+        "toolReferenceName": "trimLog",
+        "displayName": "Token Guard: Trim Log",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(shield)",
+        "userDescription": "Return only the important lines of a large log (logcat, tombstone, Gradle, Soong, JUnit).",
+        "modelDescription": "Read a large log file (or pasted log text) and return only the important part: errors, exceptions, fatal signals, the first stack frames and non-framework frames, with noise and duplicates removed. Use this INSTEAD of reading any log, logcat, tombstone, ANR trace, bugreport or build/test output longer than 60 lines. The full log is saved and its path returned, so you can read a small line range later if needed.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Log file path, absolute or relative to the workspace folder."
+            },
+            "text": {
+              "type": "string",
+              "description": "Log text, if there is no file."
+            },
+            "focus": {
+              "type": "string",
+              "description": "Optional package, tag, PID or keyword whose lines must be kept."
+            }
+          }
+        },
+        "tags": [
+          "logs",
+          "token-saving"
+        ]
+      },
+      {
+        "name": "tokenGuard_readSymbol",
+        "toolReferenceName": "readSymbol",
+        "displayName": "Token Guard: Read Symbol",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(symbol-method)",
+        "userDescription": "Read only one function, method or class from a file.",
+        "modelDescription": "Return only the definition of one function, method or class (with its annotations and doc comment) from a source file, with line numbers. Use this instead of reading a whole file when you need to see or edit one symbol. Works for Kotlin, Java, C/C++, Python, JS/TS, Rust, Go. If the symbol is not found, returns the lines that mention it.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Source file path, absolute or relative to the workspace folder."
+            },
+            "symbol": {
+              "type": "string",
+              "description": "Name of the function, method or class, e.g. onCreate, VehicleRepo, Foo::bar."
+            }
+          },
+          "required": [
+            "path",
+            "symbol"
+          ]
+        },
+        "tags": [
+          "code",
+          "token-saving"
+        ]
+      },
+      {
+        "name": "tokenGuard_runTrimmed",
+        "toolReferenceName": "runTrimmed",
+        "displayName": "Token Guard: Run Trimmed",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(terminal)",
+        "userDescription": "Run a build or test command and return only the errors.",
+        "modelDescription": "Run a shell command (build, test, lint) in the workspace and return a compact result: on success the exit code and last lines; on failure only the errors, failing tests and relevant stack frames. The full output is saved to a file whose path is returned. Use this instead of the terminal for Gradle, m/mm (Soong), CMake, make, pytest, atest or any command with long output.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "description": "Shell command to run."
+            },
+            "cwd": {
+              "type": "string",
+              "description": "Working directory, absolute or relative to the workspace folder. Default: workspace folder."
+            },
+            "timeoutSec": {
+              "type": "number",
+              "description": "Timeout in seconds. Default 900."
+            }
+          },
+          "required": [
+            "command"
+          ]
+        },
+        "tags": [
+          "build",
+          "token-saving"
+        ]
+      }
+    ]
   },
   "scripts": {
     "compile": "tsc -p ./",

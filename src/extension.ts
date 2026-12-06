@@ -6,6 +6,7 @@ import { Budget, TurnStats, fmt } from './budget';
 import { extractTurns, summarizeOlder, gatherCode, hasSelection, Turn, currentCode } from './context';
 import { splitPromptAndLog, trimLog, digestKeepsKeys } from './logTrimmer';
 import { protectCode, restoreCode, hasCodeFence, hasVietnamese, stripCode, maskCodeBlocks } from './codeGuard';
+import { registerTools } from './tools';
 import { COPILOT_RULES, ROUTER_SYSTEM, ANSWER_SYSTEM, SPEC_SYSTEM, LOG_SYSTEM, VI_RULE, TRANSLATE_SYSTEM } from './prompts';
 
 let company: CompanyLLM;
@@ -24,6 +25,8 @@ export function activate(ctx: vscode.ExtensionContext) {
 
   ctx.subscriptions.push(
     participant,
+    ...registerTools({ saveFullLog, onSaved: (o, k) => budget.addToolSaving(o, k) }),
+    vscode.commands.registerCommand('tokenGuard.customizeAgent', () => customizeAgent(ctx)),
     vscode.commands.registerCommand('tokenGuard.setApiKey', async () => {
       const key = await vscode.window.showInputBox({
         prompt: 'API key for the company model (leave empty to remove it)',
@@ -483,4 +486,24 @@ async function translateToVi(out: string, notes: string[], cancel: vscode.Cancel
     notes.push(`Translation failed (${e?.message ?? e}) → English answer kept`);
   }
   return out;
+}
+
+/** Copy the bundled Lean agent into .github/agents so the user can change its tools and instructions. */
+async function customizeAgent(ctx: vscode.ExtensionContext) {
+  const root = vscode.workspace.workspaceFolders?.[0]?.uri;
+  if (!root) {
+    vscode.window.showWarningMessage('Token Guard: open a folder first.');
+    return;
+  }
+  const target = vscode.Uri.joinPath(root, '.github', 'agents', 'lean-custom.agent.md');
+  try {
+    await vscode.workspace.fs.stat(target);
+  } catch {
+    const src = await vscode.workspace.fs.readFile(vscode.Uri.joinPath(ctx.extensionUri, 'agents', 'lean.agent.md'));
+    const textSrc = new TextDecoder().decode(src).replace(/^name:.*$/m, 'name: Lean (custom)');
+    await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(root, '.github', 'agents'));
+    await vscode.workspace.fs.writeFile(target, Buffer.from(textSrc, 'utf8'));
+  }
+  await vscode.window.showTextDocument(target);
+  vscode.window.showInformationMessage('Token Guard: edit "tools:" and the instructions, then pick "Lean (custom)" in the agents dropdown.');
 }
